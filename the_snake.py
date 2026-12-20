@@ -154,6 +154,12 @@ class Snake(GameObject):
         self.positions = [self.position]
         self.direction = choice(DIRECTIONS)
 
+    def update_direction(self):
+        """Метод обновления направления после нажатия на кнопку."""
+        if self.next_direction:
+            self.direction = self.next_direction
+            self.next_direction = None
+
 
 def handle_keys(game_object):
     """Функция обработки дейсвий пользователя."""
@@ -172,13 +178,6 @@ def handle_keys(game_object):
                 game_object.next_direction = RIGHT
 
 
-def update_direction(self):
-    """Метод обновления направления после нажатия на кнопку."""
-    if self.next_direction:
-        self.direction = self.next_direction
-        self.next_direction = None
-
-
 def main():
     """Главная функция запуска игры."""
     # Инициализация PyGame:
@@ -193,7 +192,7 @@ def main():
         clock.tick(SPEED)
         # Основная логика игры.
         handle_keys(snake)
-        update_direction(snake)
+        snake.update_direction()
         snake.move()
         screen.fill(BOARD_BACKGROUND_COLOR)
         if snake.positions[0] == apple.position:
