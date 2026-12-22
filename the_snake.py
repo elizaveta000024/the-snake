@@ -13,7 +13,7 @@ UP = (0, -1)
 DOWN = (0, 1)
 LEFT = (-1, 0)
 RIGHT = (1, 0)
-DIRECTIONS = [UP, DOWN, LEFT, RIGHT]
+DIRECTIONS = (UP, DOWN, LEFT, RIGHT)
 
 # Цвет фона - черный:
 BOARD_BACKGROUND_COLOR = (0, 0, 0)
@@ -44,7 +44,6 @@ pygame.display.set_caption('Змейка')
 clock = pygame.time.Clock()
 
 
-# Тут опишите все классы игры.
 class GameObject:
     """Создание игрового класса."""
 
@@ -55,48 +54,24 @@ class GameObject:
 
     def draw(self):
         """Заготовка метода для отрисовки обьекта."""
-        pass
+        raise NotImplementedError('Определите метод в дочернем классе')
 
 
-class Apple(GameObject):
+class Food(GameObject):
     """Создание дочернего класса."""
 
     def __init__(self, body_color=APPLE_COLOR):
-        super().__init__(body_color)
-        self.body_color = APPLE_COLOR
-        self.position = self.randomize_position()
+        super().__init__(body_color=body_color)
+        self.randomize_position()
 
     def randomize_position(self):
         """Установка случайного положения яблока на игровом поле."""
         random_position_x = randint(0, GRID_WIDTH - 1) * GRID_SIZE
         random_position_y = randint(0, GRID_HEIGHT - 1) * GRID_SIZE
         self.position = (random_position_x, random_position_y)
-        return self.position
 
     def draw(self):
         """Отрисовка яблока на игровом поле."""
-        rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(screen, self.body_color, rect)
-        pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
-
-
-class Orange(GameObject):
-    """Создание дочернего класса."""
-
-    def __init__(self, body_color=ORANGE_COLOR):
-        super().__init__(body_color)
-        self.body_color = ORANGE_COLOR
-        self.position = self.randomize_position()
-
-    def randomize_position(self):
-        """Установка случайного положения яблока на игровом поле."""
-        random_position_x = randint(0, GRID_WIDTH - 1) * GRID_SIZE
-        random_position_y = randint(0, GRID_HEIGHT - 1) * GRID_SIZE
-        self.position = (random_position_x, random_position_y)
-        return self.position
-
-    def draw(self):
-        """Отрисовка апельсина на игровом поле."""
         rect = pygame.Rect(self.position, (GRID_SIZE, GRID_SIZE))
         pygame.draw.rect(screen, self.body_color, rect)
         pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
@@ -107,12 +82,7 @@ class Snake(GameObject):
 
     def __init__(self, body_color=SNAKE_COLOR):
         super().__init__(body_color=body_color)
-        self.body_color = SNAKE_COLOR
-        self.length = 1
-        self.positions = [self.position]
-        self.direction = RIGHT
-        self.next_direction = None
-        self.last = None
+        self.reset()
 
     def get_head_position(self):
         """Получение позиции головы змеи."""
@@ -120,13 +90,13 @@ class Snake(GameObject):
 
     def move(self):
         """Метод  установки новой позиции змеи и удаления хвоста."""
-        position_one, position_two = self.get_head_position()
-        direction_one, direction_two = self.direction
+        header_position_x, header_position_y = self.get_head_position()
+        dir_pos_x, dir_pos_y = self.direction
         new_position_x = (
-            position_one + direction_one * GRID_SIZE) % SCREEN_WIDTH
+            header_position_x + dir_pos_x * GRID_SIZE) % SCREEN_WIDTH
         new_position_y = (
-            position_two + direction_two * GRID_SIZE) % SCREEN_HEIGHT
-        self.positions = [(new_position_x, new_position_y)] + self.positions
+            header_position_y + dir_pos_y * GRID_SIZE) % SCREEN_HEIGHT
+        self.positions.insert(0, (new_position_x, new_position_y))
         self.last = self.positions[-1]
         if len(self.positions) > self.length:
             self.positions.pop()
@@ -140,7 +110,8 @@ class Snake(GameObject):
             pygame.draw.rect(screen, self.body_color, rect)
             pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
     # Отрисовка головы змейки
-        head_rect = pygame.Rect(self.positions[0], (GRID_SIZE, GRID_SIZE))
+        head_rect = pygame.Rect(
+            self.get_head_position(), (GRID_SIZE, GRID_SIZE))
         pygame.draw.rect(screen, self.body_color, head_rect)
         pygame.draw.rect(screen, BORDER_COLOR, head_rect, 1)
     # Затирание последнего сегмента
@@ -153,6 +124,8 @@ class Snake(GameObject):
         self.length = 1
         self.positions = [self.position]
         self.direction = choice(DIRECTIONS)
+        self.next_direction = None
+        self.last = None
 
     def update_direction(self):
         """Метод обновления направления после нажатия на кнопку."""
@@ -184,9 +157,9 @@ def main():
     pygame.init()
     running = True
     # Экземпляры классов.
-    apple = Apple()
+    apple = Food()
     snake = Snake()
-    orange = Orange()
+    orange = Food(body_color=ORANGE_COLOR)
 
     while running:
         clock.tick(SPEED)
@@ -195,16 +168,15 @@ def main():
         snake.update_direction()
         snake.move()
         screen.fill(BOARD_BACKGROUND_COLOR)
-        if snake.positions[0] == apple.position:
+        if snake.get_head_position() == apple.position:
             snake.length += 1
             apple.randomize_position()
-        if snake.positions[0] == orange.position:
+        if snake.get_head_position() == orange.position:
             snake.length += 3
             orange.randomize_position()
         if apple.position == orange.position:
             orange.randomize_position()
-        if snake.positions[0] in snake.positions[1:]:
-            screen.fill(BOARD_BACKGROUND_COLOR)
+        elif snake.get_head_position() in snake.positions[1:]:
             snake.reset()
         snake.draw()
         apple.draw()
