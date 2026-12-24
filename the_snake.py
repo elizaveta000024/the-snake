@@ -60,7 +60,7 @@ class GameObject:
 class Apple(GameObject):
     """Создание дочернего класса."""
 
-    def __init__(self, body_color, occupied_positions=()):
+    def __init__(self, body_color=APPLE_COLOR, occupied_positions=()):
         super().__init__(body_color=body_color)
         self.randomize_position(occupied_positions)
 
@@ -83,6 +83,10 @@ class Apple(GameObject):
 
 class Orange(Apple):
     """Создание дочернего класса."""
+
+    def __init__(self, body_color=ORANGE_COLOR, occupied_positions=()):
+        super().__init__(
+            body_color=body_color, occupied_positions=occupied_positions)
 
     pass
 
@@ -158,9 +162,9 @@ def main():
     pygame.init()
     running = True
     # Экземпляры классов.
-    apple = Apple(body_color=APPLE_COLOR)
+    apple = Apple()
     snake = Snake()
-    orange = Orange(body_color=ORANGE_COLOR)
+    orange = Orange()
 
     while running:
         clock.tick(SPEED)
