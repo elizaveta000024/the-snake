@@ -57,18 +57,22 @@ class GameObject:
         raise NotImplementedError('Определите метод в дочернем классе')
 
 
-class Food(GameObject):
+class Apple(GameObject):
     """Создание дочернего класса."""
 
-    def __init__(self, body_color=APPLE_COLOR):
+    def __init__(self, body_color, occupied_positions=()):
         super().__init__(body_color=body_color)
-        self.randomize_position()
+        self.randomize_position(occupied_positions)
 
-    def randomize_position(self):
+    def randomize_position(self, occupied_positions=()):
         """Установка случайного положения яблока на игровом поле."""
         random_position_x = randint(0, GRID_WIDTH - 1) * GRID_SIZE
         random_position_y = randint(0, GRID_HEIGHT - 1) * GRID_SIZE
         self.position = (random_position_x, random_position_y)
+        while self.position in occupied_positions:
+            random_position_x = randint(0, GRID_WIDTH - 1) * GRID_SIZE
+            random_position_y = randint(0, GRID_HEIGHT - 1) * GRID_SIZE
+            self.position = (random_position_x, random_position_y)
 
     def draw(self):
         """Отрисовка яблока на игровом поле."""
@@ -77,8 +81,8 @@ class Food(GameObject):
         pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
 
 
-class Apple(Food):
-    """Класс для автотестов :)"""
+class Orange(Apple):
+    """Создание дочернего класса."""
 
     pass
 
@@ -97,11 +101,11 @@ class Snake(GameObject):
     def move(self):
         """Метод  установки новой позиции змеи и удаления хвоста."""
         header_position_x, header_position_y = self.get_head_position()
-        dir_pos_x, dir_pos_y = self.direction
+        direction_x, direction_y = self.direction
         new_position_x = (
-            header_position_x + dir_pos_x * GRID_SIZE) % SCREEN_WIDTH
+            header_position_x + direction_x * GRID_SIZE) % SCREEN_WIDTH
         new_position_y = (
-            header_position_y + dir_pos_y * GRID_SIZE) % SCREEN_HEIGHT
+            header_position_y + direction_y * GRID_SIZE) % SCREEN_HEIGHT
         self.positions.insert(0, (new_position_x, new_position_y))
         self.last = self.positions[-1]
         if len(self.positions) > self.length:
@@ -111,19 +115,10 @@ class Snake(GameObject):
 
     def draw(self):
         """Метод отрисовки змеи."""
-        for position in self.positions[:-1]:
+        for position in self.positions:
             rect = (pygame.Rect(position, (GRID_SIZE, GRID_SIZE)))
             pygame.draw.rect(screen, self.body_color, rect)
             pygame.draw.rect(screen, BORDER_COLOR, rect, 1)
-    # Отрисовка головы змейки
-        head_rect = pygame.Rect(
-            self.get_head_position(), (GRID_SIZE, GRID_SIZE))
-        pygame.draw.rect(screen, self.body_color, head_rect)
-        pygame.draw.rect(screen, BORDER_COLOR, head_rect, 1)
-    # Затирание последнего сегмента
-        if self.last:
-            last_rect = pygame.Rect(self.last, (GRID_SIZE, GRID_SIZE))
-            pygame.draw.rect(screen, BOARD_BACKGROUND_COLOR, last_rect)
 
     def reset(self):
         """Метод возвращения начальных позиций змеи."""
@@ -163,9 +158,9 @@ def main():
     pygame.init()
     running = True
     # Экземпляры классов.
-    apple = Food()
+    apple = Apple(body_color=APPLE_COLOR)
     snake = Snake()
-    orange = Food(body_color=ORANGE_COLOR)
+    orange = Orange(body_color=ORANGE_COLOR)
 
     while running:
         clock.tick(SPEED)
@@ -176,12 +171,10 @@ def main():
         screen.fill(BOARD_BACKGROUND_COLOR)
         if snake.get_head_position() == apple.position:
             snake.length += 1
-            apple.randomize_position()
-        if snake.get_head_position() == orange.position:
+            apple.randomize_position(snake.positions + [orange.position])
+        elif snake.get_head_position() == orange.position:
             snake.length += 3
-            orange.randomize_position()
-        if apple.position == orange.position:
-            orange.randomize_position()
+            orange.randomize_position(snake.positions + [apple.position])
         elif snake.get_head_position() in snake.positions[1:]:
             snake.reset()
         snake.draw()
